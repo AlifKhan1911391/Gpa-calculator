@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>HSC Result Ledger — GPA Calculator</title>
+<meta name="description" content="Calculate your HSC GPA by grade, laid out like an actual board tabulation sheet. Built for Bangladeshi students." />
+<meta name="keywords" content="HSC GPA calculator, BD GPA calculator, GPA from grade, tabulation sheet" />
+<meta name="author" content="Alif Khan" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+  :root{
+    --paper:        #ede6d6;
+    --paper-2:      #e4dcc8;
+    --ledger-line:  #c9bd9e;
+    --ink:          #2b2620;
+    --ink-soft:     #6b6252;
+    --seal:         #8c3b2e;
+    --seal-dark:    #6e2c22;
+    --gold:         #a3822f;
+    --good:         #3d6b4f;
+    --paper-card:   #f6f1e4;
+    --radius-sm:    3px;
+    --radius:       6px;
+  }
+  body.dark{
+    --paper:        #191712;
+    --paper-2:      #14120e;
+    --ledger-line:  #3a3527;
+    --ink:          #eae3d2;
+    --ink-soft:     #a89d84;
+    --seal:         #c1594a;
+    --seal-dark:    #d97862;
+    --gold:         #cba847;
+    --good:         #6fae86;
+    --paper-card:   #201d16;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:
+      repeating-linear-gradient(180deg, transparent, transparent 34px, var(--ledger-line) 34px, var(--ledger-line) 35px),
+      var(--paper);
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: 'Source Serif 4', Georgia, 'Noto Serif Bengali', serif;
+    min-height: 100vh;
+    transition: background-color .35s ease, color .35s ease;
+    padding: 3rem 1.25rem 5rem;
+  }
+
+  .wrap{ max-width: 760px; margin: 0 auto; }
+
+  /* ---------- Header / masthead ---------- */
+  .masthead{
+    text-align:center;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 1.4rem;
+    margin-bottom: 2.2rem;
+    position: relative;
+  }
+  .masthead::before, .masthead::after{
+    content:"";
+    position:absolute;
+    left:0; right:0; bottom:-6px;
+    height:1px;
+    background: var(--ink);
+    opacity:.55;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:.68rem;
+    letter-spacing:.28em;
+    text-transform:uppercase;
+    color: var(--ink-soft);
+    margin-bottom:.9rem;
+  }
+  h1{
+    font-family:'Fraunces', 'Source Serif 4', serif;
+    font-optical-sizing:auto;
+    font-weight:600;
+    font-size: clamp(2rem, 6vw, 2.9rem);
+    line-height:1.05;
+    margin:0 0 .5rem;
+    letter-spacing:-.01em;
+  }
+  h1 em{
+    font-style: italic;
+    color: var(--seal);
+  }
+  .subtitle{
+    font-size: .95rem;
+    color: var(--ink-soft);
+    font-style: italic;
+    margin: 0 0 1rem;
+  }
+  #credit-link{
+    display:inline-block;
+    font-family:'JetBrains Mono', monospace;
+    font-size:.72rem;
+    letter-spacing:.05em;
+    color: var(--ink-soft);
+    text-decoration:none;
+    border-bottom: 1px dotted var(--ink-soft);
+    padding-bottom: 1px;
+  }
+  #credit-link:hover{ color: var(--seal); border-color: var(--seal); }
+  #credit-link strong{ color: var(--ink); font-weight:600; }
+  #credit-link:hover strong{ color: var(--seal); }
+
+  /* ---------- Sheet / card ---------- */
+  .sheet{
+    background: var(--paper-card);
+    border: 1px solid var(--ledger-line);
+    border-radius: var(--radius);
+    box-shadow: 0 1px 0 rgba(0,0,0,.03), 0 12px 30px -18px rgba(43,38,32,.35);
+    margin-bottom: 1.6rem;
+    overflow: hidden;
+  }
+  .sheet-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap: 1rem;
+    padding: 1rem 1.3rem;
+    border-bottom: 1px solid var(--ledger-line);
+    background: linear-gradient(180deg, rgba(0,0,0,.015), transparent);
+  }
+  .sheet-head .index{
+    font-family:'JetBrains Mono', monospace;
+    font-size:.72rem;
+    color: var(--gold);
+    letter-spacing:.08em;
+  }
+  .sheet-head h2{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:1.05rem;
+    margin:0;
+  }
+  .sheet-body{ padding: 1.1rem 1.3rem 1.3rem; }
+
+  /* group selector as tabs */
+  .group-tabs{
+    display:flex;
+    gap:.5rem;
+    flex-wrap:wrap;
+  }
+  .group-tab{
+    flex:1 1 auto;
+    text-align:center;
+    padding:.75rem .6rem;
+    border:1px solid var(--ledger-line);
+    border-radius: var(--radius-sm);
+    background: var(--paper);
+    font-family:'JetBrains Mono', monospace;
+    font-size:.78rem;
+    letter-spacing:.03em;
+    color: var(--ink-soft);
+    cursor:pointer;
+    transition: all .15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .group-tab:hover{ border-color: var(--gold); color: var(--ink); }
+  .group-tab.active{
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+  body.dark .group-tab.active{
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #191712;
+  }
+
+  /* subject rows — ledger row style */
+  .subject-row{
+    display:grid;
+    grid-template-columns: 1.6rem 1fr auto;
+    align-items:center;
+    gap: .85rem;
+    padding: .68rem 0;
+    border-bottom: 1px dashed var(--ledger-line);
+  }
+  .subject-row:last-child{ border-bottom:none; }
+  .row-num{
+    font-family:'JetBrains Mono', monospace;
+    font-size:.72rem;
+    color: var(--ink-soft);
+  }
+  .row-label{
+    font-size: .95rem;
+    line-height:1.25;
+  }
+  .row-label .tag{
+    display:block;
+    font-family:'JetBrains Mono', monospace;
+    font-size:.62rem;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color: var(--gold);
+    margin-top:2px;
+  }
+
+  select.grade-select{
+    appearance:none;
+    -webkit-appearance:none;
+    font-family:'JetBrains Mono', monospace;
+    font-size:.85rem;
+    font-weight:600;
+    letter-spacing:.02em;
+    padding:.55rem 1.9rem .55rem .8rem;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--ledger-line);
+    background:
+      linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%),
+      linear-gradient(135deg, var(--ink-soft) 50%, transparent 50%);
+    background-position: right 1rem center, right .68rem center;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat:no-repeat;
+    background-color: var(--paper);
+    color: var(--ink);
+    cursor:pointer;
+    min-width: 108px;
+    text-align:center;
+    transition: border-color .15s ease;
+  }
+  select.grade-select:focus{
+    outline:none;
+    border-color: var(--seal);
+    box-shadow: 0 0 0 3px rgba(140,59,46,.15);
+  }
+  select.grade-select[data-g="5"]{ color: var(--good); }
+  select.grade-select[data-g="0"]{ color: var(--seal); }
+
+  /* optional subject block */
+  select.subject-picker{
+    width:100%;
+    appearance:none;
+    -webkit-appearance:none;
+    font-family:'Source Serif 4', serif;
+    font-size:.95rem;
+    padding:.75rem 2.2rem .75rem .9rem;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--ledger-line);
+    background:
+      linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%),
+      linear-gradient(135deg, var(--ink-soft) 50%, transparent 50%);
+    background-position: right 1.1rem center, right .78rem center;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat:no-repeat;
+    background-color: var(--paper);
+    color: var(--ink);
+    cursor:pointer;
+    margin-top:.5rem;
+  }
+  select.subject-picker:focus{ outline:none; border-color: var(--seal); }
+
+  /* ---------- Calculate button ---------- */
+  .stamp-btn{
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:.6rem;
+    padding: 1rem;
+    margin-top: .4rem;
+    border:none;
+    border-radius: var(--radius-sm);
+    background: var(--seal);
+    color: #f6f1e4;
+    font-family:'JetBrains Mono', monospace;
+    font-size:.85rem;
+    font-weight:700;
+    letter-spacing:.18em;
+    text-transform: uppercase;
+    cursor:pointer;
+    box-shadow: 0 8px 20px -8px rgba(140,59,46,.55);
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+  }
+  .stamp-btn:hover{ background: var(--seal-dark); transform: translateY(-1px); box-shadow: 0 10px 24px -8px rgba(140,59,46,.6); }
+  .stamp-btn:active{ transform: translateY(0); }
+
+  /* ---------- Result ---------- */
+  #resultSheet{ display:none; }
+  #resultSheet.show{ display:block; animation: stampIn .45s cubic-bezier(.2,.8,.2,1); }
+  @keyframes stampIn{
+    0%{ opacity:0; transform: scale(1.06) rotate(-1.2deg); }
+    60%{ opacity:1; }
+    100%{ opacity:1; transform: scale(1) rotate(0deg); }
+  }
+  .result-inner{
+    padding: 1.6rem 1.3rem 1.5rem;
+    text-align:center;
+    position:relative;
+  }
+  .result-eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:.68rem;
+    letter-spacing:.28em;
+    text-transform:uppercase;
+    color: var(--ink-soft);
+    margin-bottom:.7rem;
+  }
+  .gpa-value{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size: clamp(3.2rem, 14vw, 4.4rem);
+    line-height:1;
+    color: var(--seal);
+    letter-spacing:-.02em;
+  }
+  .gpa-value.is-fail{
+    color: var(--seal-dark);
+    text-decoration: underline;
+    text-decoration-style: wavy;
+    text-decoration-thickness: 2px;
+    text-underline-offset: .12em;
+    text-decoration-color: var(--seal);
+  }
+  .gpa-scale{
+    font-family:'JetBrains Mono', monospace;
+    font-size:.85rem;
+    color: var(--ink-soft);
+    margin-top:.3rem;
+  }
+  .result-divider{
+    width:64px; height:2px; background: var(--gold);
+    margin: 1.1rem auto;
+  }
+  .result-breakdown{
+    display:flex;
+    justify-content:center;
+    gap: 1.8rem;
+    flex-wrap:wrap;
+    font-family:'JetBrains Mono', monospace;
+    font-size:.78rem;
+    color: var(--ink-soft);
+  }
+  .result-breakdown b{ color: var(--ink); font-size:.9rem; }
+  .result-remark{
+    margin-top: 1.1rem;
+    font-style: italic;
+    font-size:.9rem;
+    color: var(--ink-soft);
+  }
+
+  #saveImageBtn{
+    margin-top: 1.4rem;
+    background: transparent;
+    border: 1.5px solid var(--ink);
+    color: var(--ink);
+    box-shadow:none;
+  }
+  #saveImageBtn:hover{ background: var(--ink); color: var(--paper); }
+
+  /* toast (replaces alert) */
+  .toast{
+    position: fixed;
+    left:50%; bottom: 1.5rem;
+    transform: translateX(-50%) translateY(120%);
+    background: var(--ink);
+    color: var(--paper);
+    font-family:'JetBrains Mono', monospace;
+    font-size:.82rem;
+    padding:.85rem 1.2rem;
+    border-radius: var(--radius-sm);
+    box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    max-width: 90vw;
+    text-align:center;
+    z-index: 2000;
+    transition: transform .3s cubic-bezier(.2,.8,.2,1);
+  }
+  .toast.show{ transform: translateX(-50%) translateY(0); }
+
+  /* ---------- Dark toggle ---------- */
+  .toggle-container{
+    position: fixed;
+    top: 1rem; right: 1rem;
+    display:flex; align-items:center; gap:.5rem;
+    background: var(--paper-card);
+    border: 1px solid var(--ledger-line);
+    padding:.4rem .8rem;
+    border-radius: 30px;
+    cursor:pointer;
+    z-index:1000;
+    font-family:'JetBrains Mono', monospace;
+    font-size:.7rem;
+    color: var(--ink-soft);
+  }
+  .switch{ position:relative; display:inline-block; width:38px; height:21px; }
+  .switch input{ opacity:0; width:0; height:0; }
+  .slider{
+    position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0;
+    background-color: var(--ledger-line);
+    border-radius:34px;
+    transition:.3s;
+  }
+  .slider:before{
+    position:absolute; content:"";
+    height:15px; width:15px; left:3px; bottom:3px;
+    background:var(--paper-card);
+    border-radius:50%;
+    transition:.3s;
+  }
+  input:checked + .slider{ background-color: var(--seal); }
+  input:checked + .slider:before{ transform: translateX(17px); }
+
+  footer{
+    text-align:center;
+    margin-top: 2.4rem;
+    font-family:'JetBrains Mono', monospace;
+    font-size:.68rem;
+    letter-spacing:.08em;
+    color: var(--ink-soft);
+    opacity:.7;
+  }
+
+  @media (max-width:600px){
+    body{ padding: 2.2rem 1rem 4rem; }
+    .subject-row{ grid-template-columns: 1.3rem 1fr; }
+    .subject-row > select.grade-select{ grid-column: 1 / -1; margin-top:.4rem; width:100%; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="toggle-container" id="darkToggle">
+    <span>LIGHT</span>
+    <label class="switch">
+      <input type="checkbox" id="darkModeCheckbox">
+      <span class="slider"></span>
+    </label>
+    <span>DARK</span>
+  </div>
+
+  <div class="wrap">
+
+    <div class="masthead">
+      <div class="eyebrow">Board Tabulation Format · Unofficial</div>
+      <h1>The HSC <em>Result</em> Ledger</h1>
+      <p class="subtitle">"Milon dara chod done, cholo dekhi koto tuku gpa pailam"</p>
+      <a href="https://mahadiislamalif.netlify.app" target="_blank" rel="noopener noreferrer" id="credit-link">
+        Compiled by <strong>Alif Khan</strong>
+      </a>
+    </div>
+
+    <!-- Group selection -->
+    <section class="sheet">
+      <div class="sheet-head">
+        <h2>Group of Study</h2>
+        <span class="index">01</span>
+      </div>
+      <div class="sheet-body">
+        <div class="group-tabs" id="groupTabs">
+          <div class="group-tab active" data-group="science">Science</div>
+          <div class="group-tab" data-group="business">Business Studies</div>
+          <div class="group-tab" data-group="humanities">Humanities</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Optional subject (chosen first — it changes which main subjects appear below) -->
+    <section class="sheet">
+      <div class="sheet-head">
+        <h2>4th Subject (Optional)</h2>
+        <span class="index">02</span>
+      </div>
+      <div class="sheet-body">
+        <select class="subject-picker" id="optional_subject">
+          <option value="">— Select optional subject —</option>
+        </select>
+        <div class="subject-row" id="optional_row" style="display:none; margin-top:.9rem; border-bottom:none; grid-template-columns: 1fr auto;">
+          <div class="row-label">Grade achieved<span class="tag">Optional · counts above C only</span></div>
+          <select class="grade-select" id="optional_grade"></select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Subjects -->
+    <section class="sheet">
+      <div class="sheet-head">
+        <h2>Subject Grades</h2>
+        <span class="index">03</span>
+      </div>
+      <div class="sheet-body">
+        <div id="subjectsForm"></div>
+      </div>
+    </section>
+
+    <button type="button" class="stamp-btn" id="calculateBtn">✦ Seal the Result</button>
+
+    <section class="sheet" id="resultSheet">
+      <div class="result-inner">
+        <div class="result-eyebrow">Final Grade Point Average</div>
+        <div class="gpa-value" id="result">—</div>
+        <div class="gpa-scale">out of 5.00</div>
+        <div class="result-divider"></div>
+        <div class="result-breakdown" id="breakdown"></div>
+        <div class="result-remark" id="remark"></div>
+      </div>
+    </section>
+
+    <button type="button" class="stamp-btn" id="saveImageBtn" style="display:none;">Save Ledger as Image</button>
+
+    <footer>NOT AN OFFICIAL BOARD DOCUMENT · FOR ESTIMATION ONLY</footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  const groups = {
+    science: {
+      main: ["Bangla", "English", "ICT", "Physics", "Chemistry", "Biology", "Higher Math"],
+      optional: ["Biology", "Higher Math", "Agriculture", "Computer Science", "Engineering Drawing", "Fine Arts"],
+      conflictsWithMain: { "Biology": "Biology", "Higher Math": "Higher Math" }
+    },
+    business: {
+      main: ["Bangla", "English", "ICT", "Accounting", "Business Organization & Management", "Finance, Banking & Insurance"],
+      optional: ["Marketing", "Cooperative", "Production Management & Entrepreneurship", "Higher Math", "Computer Science", "Fine Arts"],
+      conflictsWithMain: {}
+    },
+    humanities: {
+      main: ["Bangla", "English", "ICT", "Civics & Good Governance", "History of Bangladesh & World Civilization", "Geography & Environment"],
+      optional: ["Psychology", "Sociology", "Logic", "Higher Math", "Computer Science", "Fine Arts"],
+      conflictsWithMain: {}
+    }
+  };
+
+  const grades = [
+    { label: "— Grade —", value: "" },
+    { label: "A+  (5.00)", value: 5 },
+    { label: "A   (4.00)", value: 4 },
+    { label: "A−  (3.50)", value: 3.5 },
+    { label: "B   (3.00)", value: 3 },
+    { label: "C   (2.00)", value: 2 },
+    { label: "D   (1.00)", value: 1 },
+    { label: "F   (0.00)", value: 0 }
+  ];
+
+  const remarks = [
+    { min: 5.00, text: "A perfect ledger — top marks across the board." },
+    { min: 4.5,  text: "An excellent result. Very few slips anywhere." },
+    { min: 4.0,  text: "A strong, respectable result." },
+    { min: 3.0,  text: "A solid pass with clear room to push higher." },
+    { min: 2.0,  text: "A passing result — some subjects need real attention." },
+    { min: 0,    text: "This result needs serious improvement next term." }
+  ];
+
+  let currentGroup = "science";
+
+  const groupTabs      = document.getElementById("groupTabs");
+  const subjectsForm    = document.getElementById("subjectsForm");
+  const optionalSelect  = document.getElementById("optional_subject");
+  const optionalRow     = document.getElementById("optional_row");
+  const optionalGrade   = document.getElementById("optional_grade");
+  const resultSheet     = document.getElementById("resultSheet");
+  const resultDiv       = document.getElementById("result");
+  const breakdownDiv    = document.getElementById("breakdown");
+  const remarkDiv       = document.getElementById("remark");
+  const calculateBtn    = document.getElementById("calculateBtn");
+  const saveImageBtn    = document.getElementById("saveImageBtn");
+  const toastEl         = document.getElementById("toast");
+
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2600);
+  }
+
+  function idFor(subject){
+    return subject.toLowerCase().replace(/[^a-z0-9]/gi, "");
+  }
+
+  function buildGradeSelect(id){
+    const sel = document.createElement("select");
+    sel.className = "grade-select";
+    sel.id = id;
+    grades.forEach(g => {
+      const opt = document.createElement("option");
+      opt.value = g.value;
+      opt.textContent = g.label;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener("change", () => {
+      sel.setAttribute("data-g", sel.value);
+    });
+    return sel;
+  }
+
+  function getActiveMainSubjects(group, optionalSub){
+    const cfg = groups[group];
+    let list = [...cfg.main];
+    const conflict = cfg.conflictsWithMain[optionalSub];
+    if (conflict) {
+      list = list.filter(s => s !== conflict);
+    }
+    return list;
+  }
+
+  function renderSubjects(){
+    const optionalValue = optionalSelect.value;
+    const mainSubjects = getActiveMainSubjects(currentGroup, optionalValue);
+    subjectsForm.innerHTML = "";
+
+    mainSubjects.forEach((subject, i) => {
+      const id = idFor(subject);
+
+      const row = document.createElement("div");
+      row.className = "subject-row";
+
+      const num = document.createElement("div");
+      num.className = "row-num";
+      num.textContent = String(i + 1).padStart(2, "0");
+
+      const label = document.createElement("div");
+      label.className = "row-label";
+      label.textContent = subject;
+
+      const gradeSelect = buildGradeSelect(id + "_grade");
+
+      row.appendChild(num);
+      row.appendChild(label);
+      row.appendChild(gradeSelect);
+      subjectsForm.appendChild(row);
+    });
+
+    // rebuild optional subject dropdown, preserving selection
+    optionalSelect.innerHTML = '<option value="">— Select optional subject —</option>';
+    groups[currentGroup].optional.forEach(sub => {
+      const opt = document.createElement("option");
+      opt.value = sub;
+      opt.textContent = sub;
+      optionalSelect.appendChild(opt);
+    });
+    optionalSelect.value = optionalValue;
+
+    // rebuild optional grade select fresh each time
+    optionalGrade.innerHTML = "";
+    grades.forEach(g => {
+      const opt = document.createElement("option");
+      opt.value = g.value;
+      opt.textContent = g.label;
+      optionalGrade.appendChild(opt);
+    });
+
+    optionalRow.style.display = optionalValue ? "grid" : "none";
+  }
+
+  function resetResult(){
+    resultSheet.classList.remove("show");
+    saveImageBtn.style.display = "none";
+  }
+
+  groupTabs.addEventListener("click", (e) => {
+    const tab = e.target.closest(".group-tab");
+    if (!tab) return;
+    document.querySelectorAll(".group-tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    currentGroup = tab.dataset.group;
+    optionalSelect.value = "";
+    renderSubjects();
+    resetResult();
+  });
+
+  optionalSelect.addEventListener("change", () => {
+    renderSubjects();
+    resetResult();
+  });
+
+  function calculateGPA(){
+    const mainSubjects = getActiveMainSubjects(currentGroup, optionalSelect.value);
+    let totalPoints = 0;
+    let count = 0;
+    let missing = null;
+    let hasMainFail = false;
+    let failedSubjects = [];
+
+    for (const subject of mainSubjects) {
+      const id = idFor(subject);
+      const sel = document.getElementById(id + "_grade");
+      const val = sel ? sel.value : "";
+      if (val === "") { missing = subject; break; }
+      const point = parseFloat(val);
+      if (point === 0) {
+        hasMainFail = true;
+        failedSubjects.push(subject);
+      }
+      totalPoints += point;
+      count++;
+    }
+
+    if (missing) {
+      showToast(`Please select a grade for ${missing}.`);
+      return;
+    }
+
+    let optionalPoint = 0;
+    let optionalGradeVal = null;
+    if (optionalSelect.value !== "") {
+      const val = optionalGrade.value;
+      if (val === "") {
+        showToast("Please select a grade for your optional subject.");
+        return;
+      }
+      optionalGradeVal = parseFloat(val);
+      // Per board rule: an F in the 4th (optional) subject does NOT fail the
+      // overall result — it simply earns no bonus. Only a fail in a main/
+      // compulsory subject zeroes the whole GPA.
+      // Bonus = excess over 2.00, added directly to the point total (the
+      // division by the main-subject count happens once, below, as part of
+      // the overall average — it must not be halved again here).
+      optionalPoint = optionalGradeVal > 2 ? (optionalGradeVal - 2) : 0;
+    }
+
+    // Board rule: an F (grade point 0) in ANY compulsory subject makes the
+    // overall GPA 0.00, regardless of every other subject's performance.
+    const finalGPA = hasMainFail ? 0 : Math.min((totalPoints + optionalPoint) / count, 5);
+    const finalGPAStr = finalGPA.toFixed(2);
+
+    resultDiv.textContent = finalGPAStr;
+    resultDiv.classList.toggle("is-fail", hasMainFail);
+
+    const passCount = count;
+
+    if (hasMainFail) {
+      breakdownDiv.innerHTML = `
+        <span>Failed subject${failedSubjects.length > 1 ? "s" : ""}<br><b>${failedSubjects.join(", ")}</b></span>
+        <span>Subjects counted<br><b>${passCount}${optionalSelect.value ? " + optional" : ""}</b></span>
+      `;
+    } else {
+      breakdownDiv.innerHTML = `
+        <span>Subjects counted<br><b>${passCount}${optionalSelect.value ? " + optional" : ""}</b></span>
+        <span>Optional bonus<br><b>${optionalPoint > 0 ? "+" + optionalPoint.toFixed(2) : "0.00"}</b></span>
+      `;
+    }
+
+    const remark = hasMainFail
+      ? `Marked as fail — an F in ${failedSubjects.length > 1 ? "these subjects" : "this subject"} zeroes the overall GPA per board rule. A supplementary exam can clear it and unlock a fresh GPA calculation.`
+      : (remarks.find(r => finalGPA >= r.min) || remarks[remarks.length - 1]).text;
+    remarkDiv.textContent = remark;
+
+    resultSheet.classList.add("show");
+    saveImageBtn.style.display = "flex";
+    resultSheet.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  calculateBtn.addEventListener("click", calculateGPA);
+
+  // ---------- Dark mode ----------
+  const darkCheckbox = document.getElementById("darkModeCheckbox");
+  const darkToggleDiv = document.getElementById("darkToggle");
+
+  function applyDarkMode(enabled){
+    document.body.classList.toggle("dark", enabled);
+    darkCheckbox.checked = enabled;
+    localStorage.setItem("hscDarkMode", enabled ? "enabled" : "disabled");
+  }
+
+  darkCheckbox.addEventListener("change", () => applyDarkMode(darkCheckbox.checked));
+  darkToggleDiv.addEventListener("click", (e) => {
+    if (e.target.tagName !== "INPUT") applyDarkMode(!darkCheckbox.checked);
+  });
+
+  window.addEventListener("load", () => {
+    applyDarkMode(localStorage.getItem("hscDarkMode") === "enabled");
+    renderSubjects();
+  });
+
+  // ---------- Save as picture ----------
+  async function saveAsPicture(){
+    if (!window.html2canvas) {
+      await new Promise(resolve => {
+        const script = document.createElement("script");
+        script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+        script.onload = resolve;
+        document.body.appendChild(script);
+      });
+    }
+    const target = document.getElementById("resultSheet");
+    calculateBtn.style.visibility = "hidden";
+    saveImageBtn.style.visibility = "hidden";
+    await new Promise(r => setTimeout(r, 150));
+    const bg = getComputedStyle(document.body).getPropertyValue("--paper-card").trim();
+    const canvas = await html2canvas(target, { backgroundColor: bg, scale: 2 });
+    calculateBtn.style.visibility = "visible";
+    saveImageBtn.style.visibility = "visible";
+    const link = document.createElement("a");
+    link.download = "hsc_gpa_result.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  }
+  saveImageBtn.addEventListener("click", saveAsPicture);
+</script>
+</body>
+</html>
